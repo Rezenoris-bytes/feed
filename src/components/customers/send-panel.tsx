@@ -12,6 +12,9 @@ import { NativeSelect } from "@/components/feedback/bits";
 import { whatsappUrl, type SendState } from "@/lib/customer-forms";
 import { cn } from "@/lib/utils";
 import { api } from "./form-builder";
+import { QrButton } from "./qr-button";
+
+type Brand = { company: string; logo: string | null };
 
 export const STATE_STYLE: Record<SendState, { label: string; cls: string }> = {
   sent: { label: "Sent", cls: "bg-sky-500/10 text-sky-700 ring-sky-500/20 dark:text-sky-300" },
@@ -32,7 +35,7 @@ async function copy(text: string, what = "Link copied") {
 type Created = { link: string; message: string; emailed: boolean; emailFailed: boolean; phone?: string; email?: string; name: string };
 
 /** Make a personal link for one customer, then share it by WhatsApp, email or copy. */
-export function SendPanel({ formId, mailReady, live }: { formId: string; mailReady: boolean; live: boolean }) {
+export function SendPanel({ formId, mailReady, live, title, brand }: { formId: string; mailReady: boolean; live: boolean; title: string; brand: Brand }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<Created | null>(null);
@@ -64,13 +67,14 @@ export function SendPanel({ formId, mailReady, live }: { formId: string; mailRea
         <button type="button" onClick={() => copy(created.link)} className="mt-3 flex w-full items-center gap-2 rounded-md border bg-muted px-3 py-2.5 text-left font-mono text-xs">
           <Link2 className="size-4 shrink-0 text-muted-foreground" /><span className="truncate">{created.link}</span><Copy className="ml-auto size-4 shrink-0 text-muted-foreground" />
         </button>
-        <div className="mt-4 grid gap-2 sm:grid-cols-3">
+        <div className="mt-4 grid gap-2 sm:grid-cols-4">
           <a href={whatsappUrl(created.phone, full)} target="_blank" rel="noopener noreferrer"
             className={cn(buttonVariants({ size: "lg" }), "bg-[#25D366] text-white hover:bg-[#1fb757]")}><MessageCircle /> WhatsApp</a>
           {created.emailed
             ? <span className={cn(buttonVariants({ variant: "outline", size: "lg" }), "pointer-events-none text-emerald-600")}><Check /> Emailed</span>
             : <a href={`mailto:${created.email ?? ""}?subject=${encodeURIComponent("Your feedback")}&body=${encodeURIComponent(full)}`} className={buttonVariants({ variant: "outline", size: "lg" })}><Mail /> Email app</a>}
           <Button variant="outline" size="lg" onClick={() => copy(full, "Message copied")}><Copy /> Copy message</Button>
+          <QrButton url={created.link} title={title} {...brand} size="lg" />
         </div>
         {!created.phone && <p className="mt-2 text-xs text-muted-foreground">No phone number: WhatsApp will ask you to pick the contact.</p>}
         <Button variant="ghost" className="mt-4 w-full" onClick={() => setCreated(null)}><Send /> Send to another customer</Button>
@@ -129,7 +133,7 @@ export function SendRowActions({ id, state, hasEmail, mailReady }: { id: string;
 }
 
 /** One open link for the whole form: share it anywhere (WhatsApp group, website, QR code). Details are optional for the person. */
-export function SharePanel({ formId, url, title }: { formId: string; url: string | null; title: string }) {
+export function SharePanel({ formId, url, title, brand }: { formId: string; url: string | null; title: string; brand: Brand }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   async function toggle(on: boolean) {
@@ -156,10 +160,11 @@ ${url}`;
           <button type="button" onClick={() => copy(url)} className="mt-4 flex w-full items-center gap-2 rounded-md border bg-muted px-3 py-2.5 text-left font-mono text-xs">
             <Link2 className="size-4 shrink-0 text-muted-foreground" /><span className="truncate">{url}</span><Copy className="ml-auto size-4 shrink-0 text-muted-foreground" />
           </button>
-          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             <a href={whatsappUrl(null, text)} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants(), "bg-[#25D366] text-white hover:bg-[#1fb757]")}><MessageCircle /> WhatsApp</a>
             <a href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(text)}`} className={buttonVariants({ variant: "outline" })}><Mail /> Email app</a>
             <Button variant="outline" onClick={() => copy(url)}><Copy /> Copy link</Button>
+            <QrButton url={url} title={title} {...brand} />
           </div>
         </>
       ) : (

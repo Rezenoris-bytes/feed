@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mkdirSync } from "node:fs";
+import sharp from "sharp";
 import { E2E_TAG, statePath } from "./fixtures";
 
 // Walks the customer-form screens the way staff and a customer use them, on phone and desktop.
@@ -96,6 +97,18 @@ test("open link: create it, then answer without giving a name", async ({ page, b
   await expect(box).toContainText("/form/");
   await page.screenshot({ path: shot("open-link", info), fullPage: true });
   const url = (await box.innerText()).trim();
+
+  // QR code: preview, then download a printable poster PNG.
+  await page.getByRole("button", { name: "QR code" }).click();
+  await expect(page.getByRole("img", { name: /QR code for/ })).toBeVisible();
+  await page.screenshot({ path: shot("qr-dialog", info) });
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download" }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/-qr\.png$/);
+  const poster = `${SHOTS}/cust-${info.project.name}-qr-poster.png`;
+  await dl.saveAs(poster);
+  const meta = await sharp(poster).metadata();
+  expect([meta.width, meta.height]).toEqual([1200, 1600]);
+  await page.keyboard.press("Escape");
 
   const ctx = await browser.newContext({ ...(info.project.use ?? {}), storageState: undefined,
     extraHTTPHeaders: { "X-Forwarded-For": `10.${Date.now() % 250}.${Math.floor(Math.random() * 250)}.9` } }); // own address: replies are limited per address

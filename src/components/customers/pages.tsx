@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { SEND_STATE, whoLabel } from "@/lib/customer-forms";
 import { baseUrlFrom, getFormDetail, listForms } from "@/server/customer-forms";
 import { mailConfigured } from "@/server/mail";
+import { getSetting } from "@/server/admin";
+import { getBranding, logoUrl } from "@/server/branding";
 import { FormBuilder } from "./form-builder";
 import { FormStatusActions, NewFormButton } from "./form-actions";
 import { SendPanel, SendRowActions, SharePanel, StateBadge } from "./send-panel";
@@ -83,6 +85,8 @@ export async function CustomerFormPage({ base, id, tab }: { base: string; id: st
   const active = TABS.find((t) => t.key === tab)?.key ?? (form.status === "DRAFT" ? "questions" : "send");
   const replied = form.sends.filter((s) => s.respondedAt).length;
   const mailReady = mailConfigured();
+  const [company, branding] = await Promise.all([getSetting("company"), getBranding()]);
+  const brand = { company: company.name, logo: logoUrl(branding) };
   const shareUrl = form.shareCode ? `${baseUrlFrom(await headers())}/form/${form.shareCode}` : null;
 
   return (
@@ -111,10 +115,10 @@ export async function CustomerFormPage({ base, id, tab }: { base: string; id: st
       {active === "responses" && <ResponsesView form={form} />}
       {active === "send" && (
         <div className="space-y-6">
-          {form.status === "ACTIVE" && <SharePanel formId={form.id} url={shareUrl} title={form.title} />}
+          {form.status === "ACTIVE" && <SharePanel formId={form.id} url={shareUrl} title={form.title} brand={brand} />}
           <div>
             {form.status === "ACTIVE" && <h2 className="mb-2 text-sm font-semibold text-muted-foreground">Or send a personal link to one customer</h2>}
-            <SendPanel formId={form.id} mailReady={mailReady} live={form.status === "ACTIVE"} />
+            <SendPanel formId={form.id} mailReady={mailReady} live={form.status === "ACTIVE"} title={form.title} brand={brand} />
           </div>
           {form.sends.length > 0 && (
             <section>
